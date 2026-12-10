@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Вход в L&A Watch через Telegram</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 0%,#32104c 0%,#100b1b 48%,#080611 100%);color:#fff;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    main{width:min(100%,420px);padding:32px 24px;border:1px solid #563078;border-radius:24px;background:#160d27;text-align:center;box-shadow:0 20px 70px #0008}
+    .logo{font-size:42px;margin-bottom:12px}h1{font-size:24px;margin:0 0 10px}p{color:#c4b5d5;line-height:1.55;margin:0 0 24px}
+    #telegramLoginWidget{display:flex;justify-content:center;min-height:44px}#status{margin-top:20px;min-height:24px;color:#d9b4ff;font-size:14px;overflow-wrap:anywhere}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="logo">💜</div>
+    <h1>Вход в L&A Watch</h1>
+    <p>Подтверди свой Telegram-аккаунт. После проверки приложение откроется автоматически.</p>
+    <div id="telegramLoginWidget"></div>
+    <div id="status" role="status">Ожидаем подтверждение Telegram…</div>
+  </main>
+  <script>
+    const statusNode=document.getElementById('status');
+    window.onTelegramMobileAuth=async function(telegramUser){
+      statusNode.textContent='Проверяем подпись Telegram…';
+      try{
+        const response=await fetch('/api/telegram-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({telegramUser,action:'login'})});
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok)throw new Error(result.error||'Не удалось подтвердить Telegram');
+        if(!result.token_hash||result.token_type!=='magiclink')throw new Error('Сервер не вернул токен входа');
+        statusNode.textContent='Готово! Возвращаем тебя в приложение…';
+        const deepLink='lawatch://auth/telegram?token_hash='+encodeURIComponent(result.token_hash)+'&type=magiclink';
+        window.location.assign(deepLink);
+      }catch(error){statusNode.textContent=error.message||'Ошибка входа. Попробуй ещё раз.';}
+    };
+    (function(){
+      const script=document.createElement('script');
+      script.src='https://telegram.org/js/telegram-widget.js?22';
+      script.async=true;
+      script.setAttribute('data-telegram-login','LAWatch_Official_bot');
+      script.setAttribute('data-size','large');
+      script.setAttribute('data-radius','12');
+      script.setAttribute('data-userpic','false');
+      script.setAttribute('data-request-access','write');
+      script.setAttribute('data-onauth','onTelegramMobileAuth(user)');
+      document.getElementById('telegramLoginWidget').appendChild(script);
+    })();
+  </script>
+</body>
+</html>
