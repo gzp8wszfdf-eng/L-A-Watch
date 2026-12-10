@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>L&A Watch — смотрите вместе</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://www.youtube.com/iframe_api"></script>
 <style>
 :root{color-scheme:dark;--bg:#0b0b12;--panel:#151521;--panel2:#1c1c2b;--line:#2b2b3c;--muted:#9999ad;--text:#f7f5ff;--pink:#ff6fae;--violet:#9b86ff;--green:#69dfb2}
@@ -136,6 +137,11 @@ body.chat-open{overflow:hidden!important}body.chat-open .wrap>header,body.chat-o
 }
 
 .room-visibility-options{display:grid;gap:10px;margin-top:14px}.room-visibility-option{display:grid;grid-template-columns:36px 1fr;column-gap:10px;align-items:center;width:100%;padding:13px;text-align:left;border:1px solid var(--line);border-radius:13px;background:#ffffff07;color:var(--text)}.room-visibility-option>span{grid-row:1/3;font-size:25px}.room-visibility-option strong{font-size:14px}.room-visibility-option small{color:var(--muted);font-size:12px;line-height:1.4}.room-visibility-option.active{border-color:var(--violet);background:#9b83ff20;box-shadow:0 0 0 1px #9b83ff33}
+
+/* Telegram Mini App shell */
+.telegram-status{max-width:1100px;width:calc(100% - 32px);margin:10px auto 0;padding:11px 14px;border:1px solid #9b86ff55;border-radius:13px;background:linear-gradient(110deg,#241b36,#151521);color:#e9ddff;font-size:13px}
+body.telegram-mini-app .mandora-launch,body.telegram-mini-app .mandora-window{display:none!important}
+body.telegram-mini-app{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom)}
 </style><style id="video-card-layout-fix">
 /* Final mobile layout for video search results */
 #youtubeSearchResults.youtube-picker-results{
@@ -191,13 +197,14 @@ body.chat-open{overflow:hidden!important}body.chat-open .wrap>header,body.chat-o
 </head>
 <body><div class="wrap">
 <header class="top"><button class="secondary menu-btn hidden" id="settingsBtn" aria-label="Открыть меню" title="Меню"><span></span><span></span><span></span></button><div class="brand"><div class="logo">L&A</div>Watch</div><div class="status" id="status">● подключение</div></header>
+<div id="telegramStatus" class="telegram-status hidden" role="status" aria-live="polite"></div>
 <main>
 <section class="hero" id="hero"><div class="muted">ВАШЕ МАЛЕНЬКОЕ ОНЛАЙН-КИНО</div><h1>Даже на расстоянии<br><span class="grad">смотрите вместе</span></h1><p>Создавайте комнаты, находите друзей и смотрите видео вместе.</p></section>
 <section id="authArea" style="max-width:440px;margin:0 auto">
 <div class="panel" id="authLoginPanel"><h2>Войти в L&A Watch</h2><p class="muted">Рады снова тебя видеть ❤️</p>
 <label class="muted">Электронная почта</label><input id="loginEmail" type="email" class="field" placeholder="you@example.com" autocomplete="username">
 <label class="muted">Пароль</label><input id="loginPass" type="password" class="field" placeholder="Твой пароль" autocomplete="current-password">
-<button class="primary" id="loginBtn" style="width:100%">Войти</button><button class="secondary" id="forgotPasswordBtn" type="button" style="width:100%;margin-top:9px">Забыли пароль?</button><button class="secondary" id="resendConfirmBtn" type="button" style="width:100%;margin-top:8px">Не пришло письмо подтверждения?</button><button class="secondary" id="googleLoginBtn" type="button" style="width:100%;margin-top:10px">G Продолжить с Google</button><div class="muted" id="loginMsg"></div>
+<button class="primary" id="loginBtn" style="width:100%">Войти</button><button class="secondary" id="forgotPasswordBtn" type="button" style="width:100%;margin-top:9px">Забыли пароль?</button><button class="secondary" id="resendConfirmBtn" type="button" style="width:100%;margin-top:8px">Не пришло письмо подтверждения?</button><button class="secondary" id="googleLoginBtn" type="button" style="width:100%;margin-top:10px">G Продолжить с Google</button><div style="border-top:1px solid var(--line);margin:18px 0 12px"></div><p class="muted" style="text-align:center">Или войди через Telegram</p><div id="telegramLoginWidget" style="display:flex;justify-content:center;min-height:42px"></div><div class="muted" id="telegramLoginMsg" style="text-align:center"></div><div class="muted" id="loginMsg"></div>
 <p class="muted" style="text-align:center;margin:18px 0 10px">Нет аккаунта?</p><button class="secondary" id="showSignupBtn" style="width:100%">Зарегистрироваться</button>
 <div style="border-top:1px solid var(--line);margin:20px 0 14px"></div><p class="muted" style="text-align:center">Или просто посмотри, что внутри</p><button class="secondary" id="guestLoginBtn" style="width:100%">Продолжить как гость</button><div class="muted" id="guestLoginMsg"></div>
 </div>
@@ -1122,5 +1129,94 @@ $('mandoraForm').addEventListener('submit',async event=>{
 
 db.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){setTimeout(async()=>{const next=prompt('Придумай новый пароль (минимум 6 символов):');if(next===null)return;if(next.length<6){alert('Пароль должен содержать минимум 6 символов. Открой письмо и перейди по ссылке ещё раз.');return}const again=prompt('Повтори новый пароль:');if(again===null)return;if(next!==again){alert('Пароли не совпадают. Открой письмо и перейди по ссылке ещё раз.');return}const {error}=await db.auth.updateUser({password:next});if(error)alert('Не удалось сменить пароль: '+error.message);else alert('Пароль успешно изменён! Теперь можно входить с новым паролем.');},250)}setTimeout(()=>showSession(session),0)});
 (async()=>{const {data}=await db.auth.getSession();await showSession(data.session);if(!data.session)say('globalMsg','L&A Watch готов к регистрации и входу.');})();
-</script></body></html>
+</script>
+<script>
+window.onTelegramAuth = async function(telegramUser){
+  const message=document.getElementById('telegramLoginMsg');
+  if(message)message.textContent='Проверяем Telegram…';
+  try{
+    const {data:sessionData}=await db.auth.getSession();
+    const session=sessionData?.session;
+    const response=await fetch('/api/telegram-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({telegramUser,action:session?'link':'login',accessToken:session?.access_token})});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(result.error||'Не удалось подтвердить Telegram');
+    if(!result.token_hash||result.token_type!=='magiclink')throw new Error('Сервер не вернул токен входа');
+    const {data,error}=await db.auth.verifyOtp({token_hash:result.token_hash,type:'magiclink'});
+    if(error)throw error;
+    if(!data?.session)throw new Error('Не удалось создать сессию');
+    await showSession(data.session);
+    if(message)message.textContent=session?'Telegram привязан к твоему аккаунту! ❤️':'Вход через Telegram выполнен! ❤️';
+  }catch(error){if(message)message.textContent=error.message||'Ошибка входа через Telegram';}
+};
+(function loadTelegramLoginWidget(){
+  const target=document.getElementById('telegramLoginWidget');
+  if(!target)return;
+  const script=document.createElement('script');
+  script.src='https://telegram.org/js/telegram-widget.js?22';
+  script.async=true;
+  script.setAttribute('data-telegram-login','LAWatch_Official_bot');
+  script.setAttribute('data-size','large');
+  script.setAttribute('data-radius','12');
+  script.setAttribute('data-userpic','false');
+  script.setAttribute('data-request-access','write');
+  script.setAttribute('data-onauth','onTelegramAuth(user)');
+  target.appendChild(script);
+})();
+(async function initLawatchTelegram(){
+  const tg=window.Telegram?.WebApp;
+  if(!tg || !tg.initData) return;
+  document.body.classList.add('telegram-mini-app');
+  tg.ready();
+  try{tg.expand();}catch(e){}
+  try{tg.setHeaderColor('#101019');tg.setBackgroundColor('#0b0b12');}catch(e){}
+  const banner=document.getElementById('telegramStatus');
+  if(banner){banner.classList.remove('hidden');banner.textContent='Проверяем вход через Telegram…';}
+  try{
+    const {data:existing,error:sessionError}=await db.auth.getSession();
+    if(sessionError)throw sessionError;
+    if(existing?.session){
+      window.LAWATCH_TELEGRAM={verified:false,existingSession:true};
+      if(banner){
+        banner.textContent='Ты уже вошёл в L&A Watch. Чтобы связать этот аккаунт с Telegram, нажми кнопку: ';
+        const linkButton=document.createElement('button');
+        linkButton.type='button';
+        linkButton.className='secondary';
+        linkButton.textContent='Привязать Telegram';
+        linkButton.style.marginLeft='8px';
+        linkButton.onclick=async()=>{
+          linkButton.disabled=true;linkButton.textContent='Привязываем…';
+          try{
+            const response=await fetch('/api/telegram-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,action:'link',accessToken:existing.session.access_token})});
+            const result=await response.json().catch(()=>({}));
+            if(!response.ok)throw new Error(result.error||'Не удалось привязать Telegram');
+            if(!result.token_hash)throw new Error('Сервер не вернул токен подтверждения');
+            const {data,error}=await db.auth.verifyOtp({token_hash:result.token_hash,type:'magiclink'});
+            if(error)throw error;
+            if(!data?.session)throw new Error('Не удалось обновить сессию');
+            await showSession(data.session);
+            window.LAWATCH_TELEGRAM={verified:true,linked:true,user:result.user};
+            banner.textContent='Telegram успешно привязан к твоему аккаунту! ❤️';
+          }catch(error){banner.textContent='Не удалось привязать Telegram: '+(error.message||'Попробуй ещё раз.');linkButton.disabled=false;linkButton.textContent='Повторить привязку';}
+        };
+        banner.append(linkButton);
+      }
+      return;
+    }
+    const response=await fetch('/api/telegram-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData})});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(result.error||'Не удалось подтвердить Telegram');
+    if(!result.token_hash||result.token_type!=='magiclink')throw new Error('Сервер не вернул безопасный токен входа.');
+    const {data,error}=await db.auth.verifyOtp({token_hash:result.token_hash,type:'magiclink'});
+    if(error)throw error;
+    if(!data?.session)throw new Error('Supabase не создал пользовательскую сессию.');
+    window.LAWATCH_TELEGRAM={verified:true,user:result.user,authDate:result.auth_date};
+    await showSession(data.session);
+    if(banner){const name=[result.user.first_name,result.user.last_name].filter(Boolean).join(' ')||result.user.username||'пользователь';banner.textContent='Добро пожаловать в L&A Watch, '+name+'! ❤️';}
+  }catch(error){
+    window.LAWATCH_TELEGRAM={verified:false};
+    if(banner)banner.textContent='Не удалось войти через Telegram. '+(error.message||'Попробуй открыть Mini App ещё раз.');
+  }
+})();
+</script>
+</body></html>
 <!-- Cloudflare Pages redeploy trigger -->
