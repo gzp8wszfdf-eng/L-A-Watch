@@ -1131,7 +1131,6 @@ db.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){setT
 (async()=>{const {data}=await db.auth.getSession();await showSession(data.session);if(!data.session)say('globalMsg','L&A Watch готов к регистрации и входу.');})();
 </script>
 <script>
-<script>
 window.onTelegramAuth = async function(telegramUser){
   const message=document.getElementById('telegramLoginMsg');
   if(message)message.textContent='Проверяем Telegram…';
@@ -1163,7 +1162,6 @@ window.onTelegramAuth = async function(telegramUser){
   script.setAttribute('data-onauth','onTelegramAuth(user)');
   target.appendChild(script);
 })();
-</script>
 (async function initLawatchTelegram(){
   const tg=window.Telegram?.WebApp;
   if(!tg || !tg.initData) return;
