@@ -1139,16 +1139,28 @@ db.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){setT
   try{tg.expand();}catch(e){}
   try{tg.setHeaderColor('#101019');tg.setBackgroundColor('#0b0b12');}catch(e){}
   const banner=document.getElementById('telegramStatus');
-  if(banner){banner.classList.remove('hidden');banner.textContent='Подключаем Telegram…';}
+  if(banner){banner.classList.remove('hidden');banner.textContent='Проверяем вход через Telegram…';}
   try{
+    const {data:existing,error:sessionError}=await db.auth.getSession();
+    if(sessionError)throw sessionError;
+    if(existing?.session){
+      window.LAWATCH_TELEGRAM={verified:true,existingSession:true};
+      if(banner)banner.textContent='Аккаунт L&A Watch уже подключён.';
+      return;
+    }
     const response=await fetch('/api/telegram-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData})});
     const result=await response.json().catch(()=>({}));
-    if(!response.ok) throw new Error(result.error||'Не удалось проверить Telegram');
+    if(!response.ok)throw new Error(result.error||'Не удалось подтвердить Telegram');
+    if(!result.token_hash||result.token_type!=='magiclink')throw new Error('Сервер не вернул безопасный токен входа.');
+    const {data,error}=await db.auth.verifyOtp({token_hash:result.token_hash,type:'magiclink'});
+    if(error)throw error;
+    if(!data?.session)throw new Error('Supabase не создал пользовательскую сессию.');
     window.LAWATCH_TELEGRAM={verified:true,user:result.user,authDate:result.auth_date};
-    if(banner){const name=[result.user.first_name,result.user.last_name].filter(Boolean).join(' ')||result.user.username||'пользователь';banner.textContent='Telegram подтверждён: '+name+'. Следующий шаг — безопасно связать Telegram с аккаунтом L&A Watch.';}
+    await showSession(data.session);
+    if(banner){const name=[result.user.first_name,result.user.last_name].filter(Boolean).join(' ')||result.user.username||'пользователь';banner.textContent='Добро пожаловать в L&A Watch, '+name+'! ❤️';}
   }catch(error){
     window.LAWATCH_TELEGRAM={verified:false};
-    if(banner)banner.textContent='Не удалось подтвердить Telegram. '+(error.message||'Попробуй открыть Mini App ещё раз.');
+    if(banner)banner.textContent='Не удалось войти через Telegram. '+(error.message||'Попробуй открыть Mini App ещё раз.');
   }
 })();
 </script>
