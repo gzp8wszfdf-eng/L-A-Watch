@@ -1177,8 +1177,31 @@ window.onTelegramAuth = async function(telegramUser){
     const {data:existing,error:sessionError}=await db.auth.getSession();
     if(sessionError)throw sessionError;
     if(existing?.session){
-      window.LAWATCH_TELEGRAM={verified:true,existingSession:true};
-      if(banner)banner.textContent='Аккаунт L&A Watch уже подключён.';
+      window.LAWATCH_TELEGRAM={verified:false,existingSession:true};
+      if(banner){
+        banner.textContent='Ты уже вошёл в L&A Watch. Чтобы связать этот аккаунт с Telegram, нажми кнопку: ';
+        const linkButton=document.createElement('button');
+        linkButton.type='button';
+        linkButton.className='secondary';
+        linkButton.textContent='Привязать Telegram';
+        linkButton.style.marginLeft='8px';
+        linkButton.onclick=async()=>{
+          linkButton.disabled=true;linkButton.textContent='Привязываем…';
+          try{
+            const response=await fetch('/api/telegram-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,action:'link',accessToken:existing.session.access_token})});
+            const result=await response.json().catch(()=>({}));
+            if(!response.ok)throw new Error(result.error||'Не удалось привязать Telegram');
+            if(!result.token_hash)throw new Error('Сервер не вернул токен подтверждения');
+            const {data,error}=await db.auth.verifyOtp({token_hash:result.token_hash,type:'magiclink'});
+            if(error)throw error;
+            if(!data?.session)throw new Error('Не удалось обновить сессию');
+            await showSession(data.session);
+            window.LAWATCH_TELEGRAM={verified:true,linked:true,user:result.user};
+            banner.textContent='Telegram успешно привязан к твоему аккаунту! ❤️';
+          }catch(error){banner.textContent='Не удалось привязать Telegram: '+(error.message||'Попробуй ещё раз.');linkButton.disabled=false;linkButton.textContent='Повторить привязку';}
+        };
+        banner.append(linkButton);
+      }
       return;
     }
     const response=await fetch('/api/telegram-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData})});
