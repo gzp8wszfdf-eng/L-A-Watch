@@ -27,7 +27,7 @@ export async function onRequestPost({ request, env }) {
   const params = new URLSearchParams(body.initData);
   const receivedHash = params.get("hash");
   if (!receivedHash || !/^[a-f0-9]{64}$/i.test(receivedHash)) return Response.json({ error: "Invalid Telegram signature" }, { status: 401 });
-  const pairs = [...params.entries()].filter(([key]) => key !== "hash").sort(([a], [b]) => a.localeCompare(b));
+  const pairs = [...params.entries()].filter(([key]) => key !== "hash").sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   const dataCheckString = pairs.map(([key, value]) => key + "=" + value).join("\n");
   const secretKey = await hmac(encoder.encode("WebAppData"), env.TELEGRAM_BOT_TOKEN);
   const expectedHash = toHex(await hmac(secretKey, dataCheckString));
